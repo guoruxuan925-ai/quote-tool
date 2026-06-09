@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>联宇物流 - 快速报价工具</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f5f7fa;color:#333;line-height:1.6}
+.header{background:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);color:white;padding:20px 16px;text-align:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.header h1{font-size:20px;font-weight:600}
+.header p{font-size:12px;opacity:0.9;margin-top:4px}
+.header-actions{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+.header-actions button{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.4);color:white;padding:6px 12px;border-radius:6px;font-size:12px;cursor:pointer}
+.header-actions button:hover{background:rgba(255,255,255,0.3)}
+.tabs{display:flex;background:white;border-bottom:1px solid #e8e8e8;position:sticky;top:68px;z-index:99}
+.tab{flex:1;padding:14px;text-align:center;font-size:15px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.3s;-webkit-tap-highlight-color:transparent}
+.tab.active{color:#2a5298;border-bottom-color:#2a5298;background:#f0f4ff}
+.container{max-width:800px;margin:0 auto;padding:16px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:white;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.card-title{font-size:16px;font-weight:600;color:#1e3c72;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title::before{content:'';width:4px;height:18px;background:#2a5298;border-radius:2px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:14px;font-weight:500;color:#555;margin-bottom:6px}
+.form-label .required{color:#e74c3c}
+.form-select,.form-input,.form-textarea{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:8px;font-size:15px;background:#fafafa;transition:all 0.3s;-webkit-appearance:none;appearance:none}
+.form-select:focus,.form-input:focus,.form-textarea:focus{outline:none;border-color:#2a5298;background:white;box-shadow:0 0 0 3px rgba(42,82,152,0.1)}
+.form-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 24px;border:none;border-radius:8px;font-size:15px;font-weight:500;cursor:pointer;transition:all 0.3s;-webkit-tap-highlight-color:transparent;width:100%}
+.btn-primary{background:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);color:white;box-shadow:0 4px 12px rgba(42,82,152,0.3)}
+.btn-primary:active{transform:scale(0.98)}
+.btn-secondary{background:#f0f4ff;color:#2a5298;border:1px solid #2a5298}
+.btn-success{background:#27ae60;color:white}
+.btn-danger{background:#e74c3c;color:white}
+.btn-group{display:flex;gap:10px;margin-top:16px}
+.btn-group .btn{flex:1}
+.result-box{background:#f8f9fa;border:1px solid #e8e8e8;border-radius:8px;padding:16px;margin-top:16px;font-size:14px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(100px);background:rgba(0,0,0,0.8);color:white;padding:12px 24px;border-radius:24px;font-size:14px;opacity:0;transition:all 0.3s;z-index:1000;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.table-container{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee}
+th{background:#f5f7fa;font-weight:600;color:#555;white-space:nowrap}
+tr:hover{background:#f8f9fa}
+.price-cell{font-weight:600;color:#2a5298}
+.price-cell.modified{color:#e74c3c}
+.imported-info{background:#e8f5e9;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.imported-info span{color:#2e7d32;font-size:14px}
+.file-input-wrapper{position:relative;overflow:hidden;display:inline-block;width:100%}
+.file-input-wrapper input[type=file]{position:absolute;left:0;top:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.import-area{border:2px dashed #2a5298;border-radius:12px;padding:40px 20px;text-align:center;background:#f0f4ff;transition:all 0.3s}
+.import-area:hover{background:#e3f2fd}
+.import-area .icon{font-size:48px;margin-bottom:12px}
+.import-area h3{color:#2a5298;margin-bottom:8px}
+.import-area p{color:#666;font-size:14px}
+.stat-box{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat-item{background:#f8f9fa;border-radius:8px;padding:12px;text-align:center}
+.stat-value{font-size:20px;font-weight:700;color:#2a5298}
+.stat-label{font-size:12px;color:#888;margin-top:4px}
+
+/* 多选模糊查询下拉框 */
+.search-dropdown{position:relative;width:100%}
+.search-dropdown input{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:8px;font-size:15px;background:#fafafa;transition:all 0.3s}
+.search-dropdown input:focus{outline:none;border-color:#2a5298;background:white;box-shadow:0 0 0 3px rgba(42,82,152,0.1)}
+.dropdown-list{position:absolute;top:100%;left:0;right:0;max-height:260px;overflow-y:auto;background:white;border:1px solid #ddd;border-top:none;border-radius:0 0 8px 8px;z-index:200;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.1)}
+.dropdown-list.show{display:block}
+.dropdown-item{padding:10px 14px;font-size:14px;cursor:pointer;border-bottom:1px solid #f0f0f0;transition:background 0.15s;display:flex;align-items:center;gap:10px}
+.dropdown-item:hover,.dropdown-item.active{background:#f0f4ff;color:#2a5298}
+.dropdown-item .highlight{color:#e74c3c;font-weight:600}
+.dropdown-item .check-box{width:16px;height:16px;border:2px solid #ccc;border-radius:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s}
+.dropdown-item.selected .check-box{border-color:#2a5298;background:#2a5298}
+.dropdown-item.selected .check-box::after{content:'\2713';color:white;font-size:11px}
+.dropdown-empty{padding:14px;text-align:center;color:#999;font-size:13px}
+.selected-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-height:0}
+.selected-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#e3f2fd;color:#1565c0;border-radius:16px;font-size:13px}
+.selected-tag .remove{width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;background:#bbdefb;color:#1565c0;font-size:11px;cursor:pointer}
+.selected-tag .remove:hover{background:#90caf9}
+.search-dropdown .clear-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#ddd;color:#666;font-size:12px;cursor:pointer;display:none;z-index:10}
+.search-dropdown .clear-btn.show{display:block}
+
+@media(min-width:600px){.header h1{font-size:24px}.header{padding:24px}.container{padding:24px}.card{padding:24px}.btn{width:auto}.btn-group .btn{flex:none}}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>联宇物流 · 快速报价工具</h1>
+<p id="header-sub">美线FBA | 请先导入报价表</p>
+<div class="header-actions" id="header-actions" style="display:none">
+<button onclick="showImportPanel()">重新导入</button>
+</div>
+</div>
+<div class="tabs" id="main-tabs" style="display:none">
+<div class="tab active" onclick="switchTab('quote')">快速查价</div>
+<div class="tab" onclick="switchTab('batch')">批量调价</div>
+</div>
+<div class="container">
+<!-- 导入面板 -->
+<div id="panel-import" class="panel active">
+<div class="card">
+<div class="card-title">导入报价表</div>
+<div class="import-area" id="import-drop-area">
+<div class="icon">&#128193;</div>
+<h3>点击或拖拽上传Excel报价表</h3>
+<p>支持 .xlsx 格式，将自动解析所有渠道和仓库价格</p>
+<div class="file-input-wrapper" style="margin-top:16px">
+<button class="btn btn-primary">选择文件</button>
+<input type="file" id="file-input" accept=".xlsx,.xls" onchange="handleFileSelect(event)">
+</div>
+</div>
+<div id="import-progress" style="display:none;margin-top:16px">
+<div style="background:#f0f4ff;border-radius:8px;padding:16px">
+<div style="font-size:14px;color:#555;margin-bottom:8px">正在解析...</div>
+<div style="width:100%;height:6px;background:#ddd;border-radius:3px;overflow:hidden">
+<div id="progress-bar" style="width:0%;height:100%;background:#2a5298;transition:width 0.3s"></div>
+</div>
+<div id="progress-text" style="font-size:12px;color:#888;margin-top:8px"></div>
+</div>
+</div>
+<div id="import-result" style="display:none;margin-top:16px">
+<div style="background:#e8f5e9;border-radius:8px;padding:16px">
+<div style="font-size:16px;font-weight:600;color:#2e7d32;margin-bottom:8px">导入成功</div>
+<div id="import-summary" style="font-size:14px;color:#555;line-height:1.8"></div>
+<button class="btn btn-success" onclick="finishImport()" style="margin-top:12px">进入报价工具</button>
+</div>
+</div>
+</div>
+<div class="card">
+<div class="card-title">使用说明</div>
+<div style="font-size:14px;color:#555;line-height:1.8">
+<p><b>1.</b> 点击上方按钮，选择联宇物流的Excel报价表文件（.xlsx）</p>
+<p><b>2.</b> 系统自动解析所有渠道、仓库代码、区域价格</p>
+<p><b>3.</b> 解析完成后进入「快速查价」或「批量调价」</p>
+<p><b>4.</b> 每周新报价表来了，点击右上角「重新导入」即可更新</p>
+<p><b>5.</b> 数据保存在浏览器本地，刷新页面不会丢失</p>
+</div>
+</div>
+</div>
+
+<!-- 快速查价 -->
+<div id="panel-quote" class="panel">
+<div class="imported-info" id="q-imported-info"><span id="q-imported-text">已导入：--</span></div>
+<div class="card">
+<div class="card-title">选择渠道与仓库</div>
+<div class="form-group">
+<label class="form-label">渠道 <span class="required">*</span>（可多选）</label>
+<div class="search-dropdown" id="q-channel-wrap">
+<div class="selected-tags" id="q-channel-tags"></div>
+<input type="text" id="q-channel-input" placeholder="输入渠道名称，如“黄金”" autocomplete="off"
+ oninput="filterMultiSelect(this,'q-channel-list','channel')"
+ onfocus="showMultiSelectList('q-channel-list','channel')"
+ onkeydown="navigateMultiSelect(event,'q-channel-list','channel')">
+<div class="clear-btn" id="q-channel-clear" onclick="clearMultiSelect('channel')">&#215;</div>
+<div class="dropdown-list" id="q-channel-list"></div>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">仓库代码 <span class="required">*</span>（可多选）</label>
+<div class="search-dropdown" id="q-warehouse-wrap">
+<div class="selected-tags" id="q-warehouse-tags"></div>
+<input type="text" id="q-warehouse-input" placeholder="先选渠道，再输入仓库代码" autocomplete="off"
+ oninput="filterMultiSelect(this,'q-warehouse-list','warehouse')"
+ onfocus="showMultiSelectList('q-warehouse-list','warehouse')"
+ onkeydown="navigateMultiSelect(event,'q-warehouse-list','warehouse')">
+<div class="clear-btn" id="q-warehouse-clear" onclick="clearMultiSelect('warehouse')">&#215;</div>
+<div class="dropdown-list" id="q-warehouse-list"></div>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">国内出货地址 <span class="required">*</span>（可多选）</label>
+<div class="search-dropdown" id="q-domestic-wrap">
+<div class="selected-tags" id="q-domestic-tags"></div>
+<input type="text" id="q-domestic-input" placeholder="输入城市，如“深圳”" autocomplete="off"
+ oninput="filterMultiSelect(this,'q-domestic-list','domestic')"
+ onfocus="showMultiSelectList('q-domestic-list','domestic')"
+ onkeydown="navigateMultiSelect(event,'q-domestic-list','domestic')">
+<div class="clear-btn" id="q-domestic-clear" onclick="clearMultiSelect('domestic')">&#215;</div>
+<div class="dropdown-list" id="q-domestic-list"></div>
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">计税方式 <span class="required">*</span></label>
+<div class="radio-group">
+<div class="radio-item"><input type="radio" name="q-tax" id="q-tax-in" value="included" checked><label for="q-tax-in">包税</label></div>
+<div class="radio-item"><input type="radio" name="q-tax" id="q-tax-ex" value="excluded"><label for="q-tax-ex">不包税</label></div>
+</div>
+</div>
+<button class="btn btn-primary" onclick="generateQuote()">生成报价</button>
+<div id="q-result" style="display:none">
+<div class="result-box" id="q-result-text"></div>
+<div class="btn-group">
+<button class="btn btn-secondary" onclick="copyQuote()">复制报价</button>
+<button class="btn btn-success" onclick="copyQuote()">发送客户</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 批量调价 -->
+<div id="panel-batch" class="panel">
+<div class="imported-info" id="b-imported-info"><span id="b-imported-text">已导入：--</span></div>
+<div class="card">
+<div class="card-title">选择渠道</div>
+<div class="form-group">
+<label class="form-label">选择要调价的渠道 <span class="required">*</span></label>
+<div class="search-dropdown" id="b-channel-wrap">
+<input type="text" id="b-channel" placeholder="输入渠道名称，如“黄金”" autocomplete="off"
+ oninput="filterSingleSelect(this,'b-channel-list')"
+ onfocus="showSingleSelectList('b-channel-list')"
+ onkeydown="navigateSingleSelect(event,'b-channel-list')">
+<div class="clear-btn" id="b-channel-clear" onclick="clearSingleSelect('b-channel')">&#215;</div>
+<div class="dropdown-list" id="b-channel-list"></div>
+</div>
+</div>
+<div class="stat-box" id="b-stats" style="display:none">
+<div class="stat-item"><div class="stat-value" id="b-stat-wh">0</div><div class="stat-label">仓库数</div></div>
+<div class="stat-item"><div class="stat-value" id="b-stat-cbm">0</div><div class="stat-label">CBM均价</div></div>
+<div class="stat-item"><div class="stat-value" id="b-stat-kg">0</div><div class="stat-label">KG均价</div></div>
+</div>
+</div>
+<div class="card" id="b-adjust-card" style="display:none">
+<div class="card-title">批量调整</div>
+<div class="batch-row">
+<div class="form-group">
+<label class="form-label">调整方式</label>
+<select class="form-select" id="b-type">
+<option value="add">统一加价 (+)</option>
+<option value="subtract">统一降价 (-)</option>
+<option value="percent_add">按比例上浮 (%)</option>
+<option value="percent_sub">按比例下调 (%)</option>
+</select>
+</div>
+<div class="form-group">
+<label class="form-label">调整数值</label>
+<input type="number" class="form-input" id="b-value" placeholder="例如：0.5 或 5" step="0.01">
+</div>
+</div>
+<div class="form-group">
+<label class="form-label">应用范围</label>
+<select class="form-select" id="b-scope">
+<option value="all">全部价格</option>
+<option value="cbm05">仅0.5CBM(未包税)</option>
+<option value="kg50">仅50KG(包税)</option>
+<option value="cbm10">仅10CBM(未包税)</option>
+<option value="kg1000">仅1000KG(包税)</option>
+<option value="cbm">全部CBM价格</option>
+<option value="kg">全部KG价格</option>
+<option value="small">仅小货(0.5CBM+50KG)</option>
+<option value="large">仅大货(10CBM+1000KG)</option>
+</select>
+</div>
+<div class="btn-group">
+<button class="btn btn-primary" onclick="applyBatch()">应用调整</button>
+<button class="btn btn-secondary" onclick="resetBatch()">重置</button>
+</div>
+</div>
+<div class="card" id="b-result-card" style="display:none">
+<div class="card-title">价格预览 <span id="b-result-count" style="font-size:13px;color:#888;font-weight:400"></span></div>
+<div class="table-container">
+<table id="b-table">
+<thead><tr><th>仓库</th><th>0.5CBM<br><small>未包税</small></th><th>50KG<br><small>包税</small></th><th>10CBM<br><small>未包税</small></th><th>1000KG<br><small>包税</small></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="btn-group" style="margin-top:16px">
+<button class="btn btn-success" onclick="exportBatch()">导出Excel(CSV)</button>
+<button class="btn btn-secondary" onclick="copyBatch()">复制表格</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+// ========== 常量 ==========
+const STORAGE_KEY = 'ly_price_data_v3';
+const ALL_DOMESTIC = [
+  "苏州/宁波/上海/杭州",
+  "深圳/广州/中山/汕头/塘厦",
+  "厦门/福州/泉州",
+  "金华/温州",
+  "郑州",
+  "长沙",
+  "青岛",
+  "义乌集拼仓"
+];
+
+// 国内仓分组对应的城市（用于匹配Excel区域）
+const DOMESTIC_GROUP_CITIES = {
+  "苏州/宁波/上海/杭州": ["苏州","宁波","上海","杭州"],
+  "深圳/广州/中山/汕头/塘厦": ["深圳","广州","中山","汕头","塘厦"],
+  "厦门/福州/泉州": ["厦门","福州","泉州"],
+  "金华/温州": ["金华","温州"],
+  "郑州": ["郑州"],
+  "长沙": ["长沙"],
+  "青岛": ["青岛"],
+  "义乌集拼仓": ["义乌"]
+};
+
+// 省份城市映射（用于fallback：同省城市映射到同一区域）
+const TRANSIT_TIME = {
+  'Z快线-美西': '开船后18-22天',
+  'Z快线-美东': '开船后25-30天',
+  'Z快线-US监管仓': '开船后20-25天',
+  'ONLY 23': '开船后20-25天',
+  'ONLY23-US监管仓': '开船后22-28天',
+  'ONLY 18-美西': '开船后16-20天',
+  'ONLY 18-美东': '开船后22-28天',
+  '穿越-美西': '开船后15-18天',
+  '穿越-美西-US监管仓': '开船后18-22天',
+  '穿越-美东': '开船后22-26天',
+  '黄金鲲运（美西）': '开船后20-25天',
+  '黄金鲲运达拉斯-拆派（固定价）': '开船后25-30天',
+  '黄金鲲运（美中）': '开船后25-30天',
+  '黄金鲲运（美东）': '开船后28-35天',
+  '至尊达系列': '开船后12-15天',
+  '王者鲲运': '开船后18-22天',
+  '直送渠道': '开船后20-28天',
+  '快递派渠道': '5-8天'
+};
+const REGION_KEYWORDS = ['华南','华东','华北','福建','青岛','郑州','长沙','华中','西部'];
+const PRICE_PATTERNS = [
+  { key:'cbm05', patterns:['0.5cbm','0.5 cbm','未包税小货','小货未包税'] },
+  { key:'kg50', patterns:['50kg','50 kg','包税小货','小货包税'] },
+  { key:'cbm10', patterns:['10cbm','10 cbm','未包税大货','大货未包税'] },
+  { key:'kg1000', patterns:['1000kg','1000 kg','包税大货','大货包税'] }
+];
+
+// ========== 状态 ==========
+let appData = { channels: {}, importedAt: null, fileName: '' };
+let currentBatchData = [];
+let originalBatchData = [];
+let currentChannel = '';
+let selectedChannels = new Set();
+let selectedWarehouses = new Set();
+let selectedDomestics = new Set();
+let dropdownActiveIndex = -1;
+
+// ========== 初始化 ==========
+function init() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { appData = JSON.parse(saved); showMainUI(); }
+    catch(e) { showImportUI(); }
+  } else { showImportUI(); }
+}
+function showImportUI() {
+  document.getElementById('panel-import').classList.add('active');
+  document.getElementById('main-tabs').style.display = 'none';
+  document.getElementById('header-actions').style.display = 'none';
+  document.getElementById('header-sub').textContent = '美线FBA | 请先导入报价表';
+  ['panel-quote','panel-batch'].forEach(id => document.getElementById(id).classList.remove('active'));
+}
+function showMainUI() {
+  document.getElementById('panel-import').classList.remove('active');
+  document.getElementById('main-tabs').style.display = 'flex';
+  document.getElementById('header-actions').style.display = 'block';
+  document.getElementById('header-sub').textContent = `美线FBA | ${appData.fileName||'已导入'} | ${Object.keys(appData.channels).length}个渠道`;
+  switchTab('quote');
+  refreshAllUI();
+}
+function showImportPanel() {
+  if (!confirm('重新导入会覆盖当前数据，确定吗？')) return;
+  showImportUI();
+}
+function finishImport() { saveData(); showMainUI(); }
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+// ========== Excel解析 ==========
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  parseExcel(file);
+}
+const dropArea = document.getElementById('import-drop-area');
+dropArea.addEventListener('dragover', e => { e.preventDefault(); dropArea.style.background = '#e3f2fd'; });
+dropArea.addEventListener('dragleave', e => { e.preventDefault(); dropArea.style.background = '#f0f4ff'; });
+dropArea.addEventListener('drop', e => {
+  e.preventDefault(); dropArea.style.background = '#f0f4ff';
+  const file = e.dataTransfer.files[0];
+  if (file) parseExcel(file);
+});
+
+function parseExcel(file) {
+  document.getElementById('import-progress').style.display = 'block';
+  document.getElementById('import-result').style.display = 'none';
+  document.getElementById('progress-bar').style.width = '10%';
+  document.getElementById('progress-text').textContent = '正在读取文件...';
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      document.getElementById('progress-bar').style.width = '30%';
+      document.getElementById('progress-text').textContent = '正在解析Excel...';
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheetNames = workbook.SheetNames;
+      document.getElementById('progress-bar').style.width = '50%';
+      document.getElementById('progress-text').textContent = `发现 ${sheetNames.length} 个工作表，正在提取价格...`;
+
+      const channels = {};
+      let totalRecords = 0;
+      let parsedSheets = [];
+
+      sheetNames.forEach((name, idx) => {
+        const worksheet = workbook.Sheets[name];
+        const result = parseSheet(name, worksheet);
+        if (result && result.records.length > 0) {
+          channels[name] = { records: result.records, cityMap: result.cityToRegion };
+          totalRecords += result.records.length;
+          parsedSheets.push(`${name}(${result.records.length})`);
+        }
+        const pct = 50 + Math.floor((idx + 1) / sheetNames.length * 40);
+        document.getElementById('progress-bar').style.width = pct + '%';
+      });
+
+      document.getElementById('progress-bar').style.width = '100%';
+      document.getElementById('progress-text').textContent = '解析完成';
+
+      appData = { channels: channels, importedAt: new Date().toISOString(), fileName: file.name };
+      let summary = `<b>文件：</b>${file.name}<br><b>渠道数：</b>${Object.keys(channels).length} 个<br><b>总记录：</b>${totalRecords} 条<br><b>已解析：</b>${parsedSheets.join('、')}<br>`;
+      if (Object.keys(channels).length === 0) summary += '<br><span style="color:#e74c3c">⚠️ 未能识别到价格数据，请确认文件格式正确</span>';
+      document.getElementById('import-summary').innerHTML = summary;
+      document.getElementById('import-result').style.display = 'block';
+    } catch(err) {
+      document.getElementById('progress-text').textContent = '解析失败：' + err.message;
+      showToast('解析失败：' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseSheet(sheetName, worksheet) {
+  const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+  if (!jsonData || jsonData.length < 5) return null;
+
+  const skipNames = ['首推','首页','目录','需知','赔偿','标准','免赔','注意','事项','附件','申明','地址','增值','服务','钢铁','铝铜','家电','FDA','UPS','FEDEX','额外'];
+  if (skipNames.some(s => sheetName.includes(s))) return null;
+
+  // 获取合并单元格
+  const merges = worksheet['!merges'] || [];
+
+  // 找表头行（包含CBM/KG关键词）
+  let headerRow = -1, warehouseCol = -1, subChannelCol = -1;
+
+  for (let i = 0; i < Math.min(15, jsonData.length); i++) {
+    const row = jsonData[i];
+    if (!row || row.length < 3) continue;
+    const rowText = row.map(c => String(c || '')).join(' ');
+    const hasWarehouse = row.some(c => String(c).includes('仓库') || String(c).includes('代码') || String(c).includes('目的'));
+    const hasPrice = rowText.includes('CBM') || rowText.includes('KG') || rowText.includes('kg') || rowText.includes('cbm');
+    if (hasWarehouse && hasPrice) {
+      headerRow = i;
+      for (let j = 0; j < row.length; j++) {
+        const cell = String(row[j] || '').toLowerCase();
+        if (cell.includes('仓库') || cell.includes('代码') || cell.includes('目的')) warehouseCol = j;
+        if (cell.includes('下单') || cell.includes('渠道')) subChannelCol = j;
+      }
+      break;
+    }
+  }
+
+  // 宽松匹配：找包含价格类型的行作为headerRow
+  if (headerRow === -1) {
+    for (let i = 0; i < Math.min(15, jsonData.length); i++) {
+      const row = jsonData[i];
+      if (!row || row.length < 3) continue;
+      const rowText = row.map(c => String(c || '')).join(' ');
+      // 排除说明/注意事项行（包含大量文字但缺少结构化价格列）
+      if (rowText.includes('说明') || rowText.includes('注意') || rowText.includes('须知') || rowText.includes('赔偿')) continue;
+      if (rowText.includes('CBM') || rowText.includes('KG') || rowText.includes('kg')) {
+        headerRow = i;
+        for (let j = 0; j < row.length; j++) {
+          const cell = String(row[j] || '').toLowerCase();
+          if (cell.includes('仓库') || cell.includes('代码') || cell.includes('目的')) warehouseCol = j;
+          if (cell.includes('下单') || cell.includes('渠道')) subChannelCol = j;
+        }
+        if (warehouseCol === -1 && row.length > 2) warehouseCol = 2;
+        break;
+      }
+    }
+  }
+
+  if (headerRow === -1 || warehouseCol === -1) {
+    console.log('[DEBUG] parseSheet failed:', sheetName, 'headerRow=', headerRow, 'warehouseCol=', warehouseCol);
+    return null;
+  }
+
+  // 从区域行（headerRow - 1）识别仓库列和下单渠道列（处理表头跨两行的情况）
+  const regionRow = headerRow - 1;
+  if (regionRow >= 0 && jsonData[regionRow]) {
+    const regionRowData = jsonData[regionRow];
+    for (let j = 0; j < regionRowData.length; j++) {
+      const cell = String(regionRowData[j] || '').toLowerCase();
+      if (warehouseCol === -1 && (cell.includes('仓库') || cell.includes('代码') || cell.includes('目的'))) warehouseCol = j;
+      if (subChannelCol === -1 && (cell.includes('下单') || cell.includes('渠道'))) subChannelCol = j;
+    }
+  }
+
+  console.log('[DEBUG] parseSheet:', sheetName, 'headerRow=', headerRow, 'regionRow=', regionRow, 'warehouseCol=', warehouseCol, 'subChannelCol=', subChannelCol);
+  let colToRegion = {}; // col -> regionName
+
+  // 辅助函数：从worksheet直接读取单元格值（遍历所有键，更可靠）
+  function getCellValue(r, c) {
+    for (const key in worksheet) {
+      if (key[0] === '!') continue;
+      try {
+        const addr = XLSX.utils.decode_cell(key);
+        if (addr.r === r && addr.c === c) {
+          const cell = worksheet[key];
+          if (cell && cell.v !== undefined) {
+            return String(cell.v).trim();
+          }
+        }
+      } catch(e) {}
+    }
+    return '';
+  }
+
+  // 方法1：通过 !merges 建立区域映射
+  for (const merge of merges) {
+    if (merge.s.r === regionRow && merge.e.r === regionRow) {
+      let regionName = getCellValue(regionRow, merge.s.c);
+      if (!regionName && jsonData[regionRow] && jsonData[regionRow][merge.s.c]) {
+        regionName = String(jsonData[regionRow][merge.s.c]).trim();
+      }
+      if (regionName && (regionName.includes('/') || regionName.includes('、') || regionName.includes('\\') ||
+          REGION_KEYWORDS.some(k => regionName.includes(k)))) {
+        for (let c = merge.s.c; c <= merge.e.c; c++) {
+          colToRegion[c] = regionName;
+        }
+      }
+    }
+  }
+
+  // 方法2（fallback）：直接从区域行读取，空单元格继承左侧最近区域
+  if (Object.keys(colToRegion).length === 0) {
+    const regionRowData = jsonData[regionRow] || [];
+    let lastRegion = '';
+    for (let j = 0; j < regionRowData.length; j++) {
+      const val = String(regionRowData[j] || '').trim();
+      if (val && (val.includes('/') || val.includes('、') || val.includes('\\') ||
+          REGION_KEYWORDS.some(k => val.includes(k)))) {
+        lastRegion = val;
+        colToRegion[j] = val;
+      } else if (lastRegion) {
+        colToRegion[j] = lastRegion;
+      }
+    }
+  }
+
+  // 方法3（兜底）：遍历worksheet所有单元格，找到区域行的值
+  if (Object.keys(colToRegion).length === 0) {
+    for (const key in worksheet) {
+      if (key[0] === '!') continue;
+      try {
+        const addr = XLSX.utils.decode_cell(key);
+        if (addr.r === regionRow) {
+          const cell = worksheet[key];
+          if (cell && cell.v !== undefined) {
+            const val = String(cell.v).trim();
+            if (val && (val.includes('/') || val.includes('、') || val.includes('\\') ||
+                REGION_KEYWORDS.some(k => val.includes(k)))) {
+              colToRegion[addr.c] = val;
+            }
+          }
+        }
+      } catch(e) {}
+    }
+    // 为空列填充左侧最近区域
+    const cols = Object.keys(colToRegion).map(Number).sort((a,b)=>a-b);
+    if (cols.length > 0) {
+      let lastRegion = colToRegion[cols[0]];
+      for (let j = cols[0]; j <= cols[cols.length-1]; j++) {
+        if (colToRegion[j]) {
+          lastRegion = colToRegion[j];
+        } else {
+          colToRegion[j] = lastRegion;
+        }
+      }
+    }
+  }
+
+  // 识别价格类型列
+  let colDefs = []; // {col, region, priceType}
+  const headerRowData = jsonData[headerRow] || [];
+  // 确定最大列数（worksheet范围可能比jsonData更长）
+  const maxCol = Math.max(headerRowData.length, worksheet['!ref'] ? XLSX.utils.decode_range(worksheet['!ref']).e.c + 1 : headerRowData.length);
+  for (let j = 0; j < maxCol; j++) {
+    const cell = String(headerRowData[j] || '').toLowerCase();
+    let priceType = null;
+    for (const pp of PRICE_PATTERNS) {
+      for (const pat of pp.patterns) {
+        if (cell.includes(pat)) { priceType = pp.key; break; }
+      }
+      if (priceType) break;
+    }
+    if (priceType) {
+      // 优先使用合并单元格映射
+      let region = colToRegion[j];
+      // 如果合并单元格没有给出区域，尝试从worksheet直接读取区域行该列的值
+      if (!region) {
+        const regionVal = getCellValue(regionRow, j);
+        if (regionVal && (regionVal.includes('/') || regionVal.includes('、') || regionVal.includes('\\') ||
+            REGION_KEYWORDS.some(k => regionVal.includes(k)))) {
+          region = regionVal;
+        }
+      }
+      // 最后尝试从单元格内容中提取
+      if (!region) {
+        for (const rk of REGION_KEYWORDS) {
+          if (cell.includes(rk.toLowerCase())) { region = rk; break; }
+        }
+      }
+      colDefs.push({ col: j, region: region || 'default', priceType });
+    }
+  }
+
+  // 识别时效列（在区域行中查找包含"时效"的列）
+  let transitCol = -1;
+  if (regionRow >= 0 && jsonData[regionRow]) {
+    const regionRowData = jsonData[regionRow];
+    for (let j = 0; j < regionRowData.length; j++) {
+      const cell = String(regionRowData[j] || '').toLowerCase();
+      if (cell.includes('时效') || cell.includes('参考')) {
+        transitCol = j;
+        break;
+      }
+    }
+  }
+  // 如果区域行没找到，尝试从worksheet直接读取区域行
+  if (transitCol === -1) {
+    for (let j = 0; j < maxCol; j++) {
+      const val = getCellValue(regionRow, j).toLowerCase();
+      if (val.includes('时效') || val.includes('参考')) {
+        transitCol = j;
+        break;
+      }
+    }
+  }
+
+  if (colDefs.length === 0) return null;
+
+  // 调试日志
+  console.log('[DEBUG] parseSheet:', sheetName, 'colToRegion:', colToRegion, 'colDefs:', colDefs, 'transitCol:', transitCol);
+
+  // 提取数据
+  const records = [];
+  const regionNames = new Set();
+  let lastSubChannel = '';
+
+  for (let i = headerRow + 1; i < jsonData.length; i++) {
+    const row = jsonData[i];
+    if (!row || row.length <= warehouseCol) continue;
+    const wh = String(row[warehouseCol] || '').trim();
+    if (!wh || wh === '仓库代码' || wh === 'NaN' || wh === 'nan' || wh.length < 2) continue;
+    if (wh.includes('目的') || wh.includes('港') || wh.includes('系列')) continue;
+
+    // 读取下单渠道（处理合并单元格：空值继承上一个）
+    let subChannel = '';
+    if (subChannelCol >= 0 && subChannelCol < row.length) {
+      subChannel = String(row[subChannelCol] || '').trim();
+    }
+    // 如果sheet_to_json没有复制合并单元格值，尝试从worksheet直接读取
+    if (!subChannel && subChannelCol >= 0) {
+      subChannel = getCellValue(i, subChannelCol);
+    }
+    // 如果仍然为空，继承上一个
+    if (!subChannel) {
+      subChannel = lastSubChannel;
+    } else {
+      lastSubChannel = subChannel;
+    }
+
+    const record = { wh: wh, subChannel: subChannel, regions: {} };
+    
+    // 读取时效
+    let transit = '';
+    if (transitCol >= 0 && transitCol < row.length) {
+      transit = String(row[transitCol] || '').trim();
+    }
+    if (!transit && transitCol >= 0) {
+      transit = getCellValue(i, transitCol);
+    }
+    if (transit && transit !== '-') {
+      record.transit = transit;
+    }
+    
+    let hasPrice = false;
+    for (const cd of colDefs) {
+      if (cd.col < row.length) {
+        const val = parseFloat(row[cd.col]);
+        if (!isNaN(val) && val > 0) {
+          hasPrice = true;
+          if (!record.regions[cd.region]) record.regions[cd.region] = {};
+          record.regions[cd.region][cd.priceType] = val;
+          regionNames.add(cd.region);
+        }
+      }
+    }
+    if (hasPrice) {
+      records.push(record);
+      if (wh === 'HEA2' || wh === 'AVP1' || wh === 'SMF3') {
+        console.log('[DEBUG] parseSheet record:', sheetName, wh, 'subChannel:', subChannel, 'transit:', record.transit, record.regions);
+      }
+    }
+  }
+
+  if (records.length === 0) return null;
+
+  // 建立城市到区域的映射
+  const cityToRegion = {};
+  for (const rn of regionNames) {
+    if (rn === 'default') continue;
+    const cities = extractCitiesFromRegion(rn);
+    for (const city of cities) {
+      if (!cityToRegion[city]) cityToRegion[city] = rn;
+    }
+  }
+  // 添加fallback映射（同省城市）
+  addFallbackCityMappings(cityToRegion, Array.from(regionNames));
+
+  return { sheetName, records, colDefs, cityToRegion };
+}
+
+// 从区域名称提取城市列表
+function extractCitiesFromRegion(regionName) {
+  if (!regionName) return [];
+  // 按 / 、 \\ 或 空格 分割
+  const separators = ['/', '、', '\\\\', ' ', '，'];
+  let cities = [regionName];
+  for (const sep of separators) {
+    const newCities = [];
+    for (const c of cities) {
+      newCities.push(...c.split(sep).filter(s => s.trim()));
+    }
+    cities = newCities;
+  }
+  return cities.map(c => c.trim()).filter(c => c.length >= 2);
+}
+
+// 省份城市映射（用于fallback）
+const PROVINCE_CITIES = {
+  '广东': ['广州','深圳','中山','汕头','塘厦','东莞','佛山','惠州','江门','珠海','肇庆','湛江','茂名','韶关','清远','阳江','梅州','潮州','揭阳','汕尾','河源','云浮','凤岗','虎门','长安','厚街','大朗','寮步','常平','石龙','石碣','高埗','中堂','望牛墩','麻涌','道滘','洪梅','沙田','莞城','东城','南城','万江','松山湖','横沥','桥头','谢岗','东坑','企石','石排','茶山','黄江','樟木头','清溪','塘厦','大岭山','寮步','常平','横沥','东坑','石排','茶山','企石','桥头','谢岗'],
+  '福建': ['厦门','福州','泉州','漳州','莆田','龙岩','三明','南平','宁德','晋江','石狮','南安','惠安','安溪','永春','德化','金门'],
+  '浙江': ['宁波','杭州','温州','嘉兴','湖州','绍兴','金华','衢州','舟山','台州','丽水','义乌','慈溪','余姚','诸暨','海宁','桐乡','平湖','嘉善','海盐','德清','长兴','安吉','嵊州','新昌','上虞','柯桥','越城','萧山','余杭','富阳','临安','桐庐','淳安','建德','江干','拱墅','西湖','滨江','钱塘','临平'],
+  '江苏': ['苏州','无锡','常州','南京','镇江','扬州','泰州','南通','盐城','淮安','宿迁','连云港','徐州','昆山','太仓','常熟','张家港','江阴','宜兴','溧阳','丹阳','扬中','句容','靖江','泰兴','兴化','如皋','海门','启东','如东','海安','通州','崇川','港闸','海门','启东','如皋','如东','海安','通州','崇川','港闸'],
+  '上海': ['上海','浦东','黄浦','徐汇','长宁','静安','普陀','虹口','杨浦','闵行','宝山','嘉定','金山','松江','青浦','奉贤','崇明'],
+  '山东': ['青岛','济南','烟台','潍坊','临沂','淄博','威海','东营','日照','德州','聊城','滨州','菏泽','济宁','泰安','枣庄','莱芜','寿光','诸城','胶州','即墨','平度','莱西','章丘','长清','济阳','商河','平阴','历城','历下','市中','槐荫','天桥'],
+  '河南': ['郑州','洛阳','开封','安阳','新乡','焦作','濮阳','许昌','漯河','三门峡','南阳','商丘','信阳','周口','驻马店','平顶山','鹤壁','济源','巩义','荥阳','新密','新郑','登封','中牟','上街','惠济','金水','二七','管城','中原'],
+  '湖南': ['长沙','株洲','湘潭','衡阳','邵阳','岳阳','常德','张家界','益阳','郴州','永州','怀化','娄底','湘西','浏阳','宁乡','望城','长沙县','雨花','芙蓉','天心','岳麓','开福','雨花','星沙','榔梨','黄花'],
+  '湖北': ['武汉','黄石','十堰','宜昌','襄阳','鄂州','荆门','孝感','荆州','黄冈','咸宁','随州','恩施','仙桃','潜江','天门','神农架','蔡甸','江夏','黄陂','新洲','东西湖','汉南','洪山','武昌','青山','江汉','硚口','汉阳','江岸'],
+  '北京': ['北京','海淀','朝阳','丰台','石景山','门头沟','房山','通州','顺义','昌平','大兴','怀柔','平谷','密云','延庆','东城','西城'],
+  '天津': ['天津','和平','河东','河西','南开','河北','红桥','东丽','西青','津南','北辰','武清','宝坻','滨海新区','宁河','静海','蓟州'],
+  '四川': ['成都','绵阳','德阳','南充','达州','广元','遂宁','内江','乐山','资阳','宜宾','泸州','自贡','攀枝花','雅安','眉山','广安','巴中','阿坝','甘孜','凉山','都江堰','彭州','邛崃','崇州','简阳','金堂','大邑','蒲江','新津','双流','郫都','新都','温江','龙泉驿','青白江'],
+  '重庆': ['重庆','万州','涪陵','渝中','大渡口','江北','沙坪坝','九龙坡','南岸','北碚','渝北','巴南','长寿','江津','合川','永川','南川','綦江','大足','璧山','铜梁','潼南','荣昌','开州','梁平','武隆','城口','丰都','垫江','忠县','云阳','奉节','巫山','巫溪','石柱','秀山','酉阳','彭水'],
+  '陕西': ['西安','宝鸡','咸阳','铜川','渭南','延安','榆林','汉中','安康','商洛','阎良','临潼','长安','高陵','鄠邑','蓝田','周至','雁塔','碑林','莲湖','灞桥','未央','新城'],
+  '河北': ['石家庄','唐山','秦皇岛','邯郸','邢台','保定','张家口','承德','沧州','廊坊','衡水','辛集','晋州','新乐','鹿泉','藁城','栾城','井陉','正定','行唐','灵寿','高邑','深泽','赞皇','无极','平山','元氏','赵县'],
+  '山西': ['太原','大同','阳泉','长治','晋城','朔州','晋中','运城','忻州','临汾','吕梁','古交','清徐','阳曲','娄烦','小店','迎泽','杏花岭','尖草坪','万柏林','晋源'],
+  '辽宁': ['沈阳','大连','鞍山','抚顺','本溪','丹东','锦州','营口','阜新','辽阳','盘锦','铁岭','朝阳','葫芦岛','新民','瓦房店','普兰店','庄河','长海','中山','西岗','沙河口','甘井子','旅顺口','金州'],
+  '吉林': ['长春','吉林','四平','辽源','通化','白山','松原','白城','延边','榆树','德惠','农安','九台','双阳','朝阳','南关','宽城','二道','绿园','净月','汽开','经开'],
+  '黑龙江': ['哈尔滨','齐齐哈尔','鸡西','鹤岗','双鸭山','大庆','伊春','佳木斯','七台河','牡丹江','黑河','绥化','大兴安岭','尚志','五常','依兰','方正','宾县','巴彦','木兰','通河','延寿','阿城','双城','呼兰','松北','道里','南岗','道外','平房','香坊','松北'],
+  '安徽': ['合肥','芜湖','蚌埠','淮南','马鞍山','淮北','铜陵','安庆','黄山','滁州','阜阳','宿州','六安','亳州','池州','宣城','巢湖','庐江','肥东','肥西','长丰','瑶海','庐阳','蜀山','包河','政务','滨湖','高新','经开','新站'],
+  '江西': ['南昌','景德镇','萍乡','九江','新余','鹰潭','赣州','吉安','宜春','抚州','上饶','瑞金','井冈山','庐山','共青城','东湖','西湖','青云谱','湾里','青山湖','新建','红谷滩'],
+  '广西': ['南宁','柳州','桂林','梧州','北海','防城港','钦州','贵港','玉林','百色','贺州','河池','来宾','崇左','岑溪','东兴','桂平','北流','凭祥','合山','青秀','兴宁','江南','西乡塘','良庆','邕宁','武鸣','隆安','马山','上林','宾阳','横县'],
+  '海南': ['海口','三亚','三沙','儋州','五指山','琼海','文昌','万宁','东方','定安','屯昌','澄迈','临高','白沙','昌江','乐东','陵水','保亭','琼中','秀英','龙华','琼山','美兰','海棠','吉阳','天涯','崖州'],
+  '贵州': ['贵阳','六盘水','遵义','安顺','毕节','铜仁','黔西南','黔东南','黔南','清镇','开阳','息烽','修文','南明','云岩','花溪','乌当','白云','观山湖'],
+  '云南': ['昆明','曲靖','玉溪','保山','昭通','丽江','普洱','临沧','楚雄','红河','文山','西双版纳','大理','德宏','怒江','迪庆','安宁','富民','宜良','石林','嵩明','禄劝','寻甸','盘龙','五华','官渡','西山','东川','呈贡','晋宁'],
+  '西藏': ['拉萨','日喀则','昌都','林芝','山南','那曲','阿里','城关','堆龙德庆','达孜','林周','尼木','当雄','曲水','墨竹工卡'],
+  '甘肃': ['兰州','嘉峪关','金昌','白银','天水','武威','张掖','平凉','酒泉','庆阳','定西','陇南','临夏','甘南','永登','皋兰','榆中','城关','七里河','西固','安宁','红古'],
+  '青海': ['西宁','海东','海北','黄南','海南','果洛','玉树','海西','大通','湟中','湟源','城东','城中','城西','城北'],
+  '宁夏': ['银川','石嘴山','吴忠','固原','中卫','灵武','永宁','贺兰','兴庆','西夏','金凤'],
+  '新疆': ['乌鲁木齐','克拉玛依','吐鲁番','哈密','昌吉','博尔塔拉','巴音郭楞','阿克苏','克孜勒苏','喀什','和田','伊犁','塔城','阿勒泰','石河子','阿拉尔','图木舒克','五家渠','北屯','铁门关','双河','可克达拉','昆玉','胡杨河','新星','天山','沙依巴克','新市','水磨沟','头屯河','达坂城','米东','乌鲁木齐县']
+};
+
+function addFallbackCityMappings(cityToRegion, regionNames) {
+  // 对于每个Excel区域，找到匹配的国内仓分组，将分组中所有城市映射到该区域
+  for (const rn of regionNames) {
+    if (rn === 'default') continue;
+    const citiesInRegion = extractCitiesFromRegion(rn);
+    // 遍历所有国内仓分组
+    for (const [groupName, groupCities] of Object.entries(DOMESTIC_GROUP_CITIES)) {
+      // 检查该区域是否与该分组有交集
+      const hasOverlap = citiesInRegion.some(c => groupCities.includes(c));
+      if (hasOverlap) {
+        // 将该分组中所有未映射的城市映射到这个区域
+        for (const city of groupCities) {
+          if (!cityToRegion[city]) {
+            cityToRegion[city] = rn;
+          }
+        }
+      }
+    }
+    // 再用省份映射兜底
+    let province = null;
+    for (const [prov, cities] of Object.entries(PROVINCE_CITIES)) {
+      if (cities.some(c => citiesInRegion.includes(c))) {
+        province = prov;
+        break;
+      }
+    }
+    if (province) {
+      for (const city of PROVINCE_CITIES[province]) {
+        if (!cityToRegion[city]) {
+          cityToRegion[city] = rn;
+        }
+      }
+    }
+  }
+}
+
+// ========== UI刷新 ==========
+function refreshAllUI() {
+  const channels = Object.keys(appData.channels);
+  const info = `已导入：${appData.fileName||'报价表'} | ${channels.length}个渠道`;
+  document.getElementById('q-imported-text').textContent = info;
+  document.getElementById('b-imported-text').textContent = info;
+  // 清空多选
+  selectedChannels.clear(); selectedWarehouses.clear(); selectedDomestics.clear();
+  renderMultiTags('channel'); renderMultiTags('warehouse'); renderMultiTags('domestic');
+}
+
+// ========== 标签切换 ==========
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ========== 多选模糊查询组件 ==========
+function closeAllDropdowns() {
+  document.querySelectorAll('.dropdown-list').forEach(el => el.classList.remove('show'));
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-dropdown')) closeAllDropdowns();
+});
+
+function highlightMatch(text, query) {
+  if (!query) return text;
+  const re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+  return text.replace(re, '<span class="highlight">$1</span>');
+}
+
+function getSelectedSet(type) {
+  if (type === 'channel') return selectedChannels;
+  if (type === 'warehouse') return selectedWarehouses;
+  if (type === 'domestic') return selectedDomestics;
+  return new Set();
+}
+
+function renderMultiTags(type) {
+  const container = document.getElementById('q-' + type + '-tags');
+  const set = getSelectedSet(type);
+  container.innerHTML = '';
+  set.forEach(val => {
+    const tag = document.createElement('span');
+    tag.className = 'selected-tag';
+    tag.innerHTML = val + '<span class="remove" onclick="removeMultiTag(\'' + type + '\',\'' + val + '\')">&#215;</span>';
+    container.appendChild(tag);
+  });
+  // 更新clear按钮
+  const hasItems = set.size > 0;
+  document.getElementById('q-' + type + '-clear').classList.toggle('show', hasItems);
+}
+
+function removeMultiTag(type, val) {
+  getSelectedSet(type).delete(val);
+  renderMultiTags(type);
+  // 刷新下拉框以更新选中状态
+  const input = document.getElementById('q-' + type + '-input');
+  const listId = 'q-' + type + '-list';
+  if (type === 'channel') filterMultiSelect(input, listId, type);
+  else if (type === 'warehouse') filterMultiSelect(input, listId, type);
+  else filterMultiSelect(input, listId, type);
+}
+
+function clearMultiSelect(type) {
+  getSelectedSet(type).clear();
+  renderMultiTags(type);
+  document.getElementById('q-' + type + '-input').value = '';
+  const listId = 'q-' + type + '-list';
+  const input = document.getElementById('q-' + type + '-input');
+  filterMultiSelect(input, listId, type);
+}
+
+function filterMultiSelect(input, listId, type) {
+  const query = input.value.trim();
+  const list = document.getElementById(listId);
+  const set = getSelectedSet(type);
+  let items = [];
+
+  if (type === 'channel') {
+    items = Object.keys(appData.channels);
+  } else if (type === 'warehouse') {
+    // 仓库依赖已选渠道
+    const chs = Array.from(selectedChannels);
+    if (chs.length === 0) {
+      list.innerHTML = '<div class="dropdown-empty">请先选择渠道</div>';
+      list.classList.add('show');
+      return;
+    }
+    const whSet = new Set();
+    chs.forEach(ch => {
+      const info = appData.channels[ch];
+      if (info && info.records) info.records.forEach(r => whSet.add(r.wh));
+    });
+    items = Array.from(whSet).sort();
+  } else if (type === 'domestic') {
+    items = ALL_DOMESTIC;
+  }
+
+  const filtered = query ? items.filter(it => it.toLowerCase().includes(query.toLowerCase())) : items;
+  
+  // 渠道下拉框添加全选选项（仅当无搜索词且有多于1个选项时）
+  if (type === 'channel' && !query && filtered.length > 1) {
+    filtered.unshift('【全选】');
+  }
+  
+  renderMultiDropdown(list, filtered, query, set, (val) => toggleMultiSelect(type, val, listId), type);
+}
+
+function showMultiSelectList(listId, type) {
+  const input = document.getElementById(listId.replace('-list', '-input'));
+  filterMultiSelect(input, listId, type);
+}
+
+function toggleMultiSelect(type, val, listId) {
+  const set = getSelectedSet(type);
+  
+  // 处理全选
+  if (val === '【全选】') {
+    const allItems = type === 'channel' ? Object.keys(appData.channels) : [];
+    const allSelected = allItems.length > 0 && allItems.every(it => set.has(it));
+    if (allSelected) {
+      // 取消全选
+      allItems.forEach(it => set.delete(it));
+    } else {
+      // 全选
+      allItems.forEach(it => set.add(it));
+    }
+    renderMultiTags(type);
+    // 刷新下拉框
+    const input = document.getElementById(listId.replace('-list', '-input'));
+    filterMultiSelect(input, listId, type);
+    return;
+  }
+  
+  if (set.has(val)) set.delete(val);
+  else set.add(val);
+  renderMultiTags(type);
+  // 刷新下拉框
+  const input = document.getElementById(listId.replace('-list', '-input'));
+  filterMultiSelect(input, listId, type);
+}
+
+function renderMultiDropdown(listEl, items, query, selectedSet, onToggle, type) {
+  listEl.innerHTML = '';
+  if (items.length === 0) {
+    listEl.innerHTML = '<div class="dropdown-empty">无匹配结果</div>';
+  } else {
+    items.forEach((item, idx) => {
+      const div = document.createElement('div');
+      const isSelected = selectedSet.has(item);
+      div.className = 'dropdown-item' + (isSelected ? ' selected' : '');
+      div.dataset.index = idx;
+      div.dataset.value = item;
+      // 全选选项特殊样式
+      if (item === '【全选】') {
+        div.style.fontWeight = '600';
+        div.style.color = '#2a5298';
+        div.style.borderBottom = '2px solid #e0e0e0';
+        div.innerHTML = '<div class="check-box"></div><div>【全选】</div>';
+      } else {
+        div.innerHTML = '<div class="check-box"></div><div>' + highlightMatch(item, query) + '</div>';
+      }
+      div.onclick = () => onToggle(item);
+      listEl.appendChild(div);
+    });
+  }
+  listEl.classList.add('show');
+}
+
+function navigateMultiSelect(e, listId, type) {
+  const list = document.getElementById(listId);
+  if (!list.classList.contains('show')) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); showMultiSelectList(listId, type); }
+    return;
+  }
+  const items = list.querySelectorAll('.dropdown-item');
+  if (items.length === 0) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    dropdownActiveIndex = Math.min(dropdownActiveIndex + 1, items.length - 1);
+    updateActiveItem(items);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    dropdownActiveIndex = Math.max(dropdownActiveIndex - 1, 0);
+    updateActiveItem(items);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (dropdownActiveIndex >= 0 && items[dropdownActiveIndex]) {
+      items[dropdownActiveIndex].click();
+    }
+  } else if (e.key === 'Escape') {
+    closeAllDropdowns();
+  }
+}
+
+function updateActiveItem(items) {
+  items.forEach((item, idx) => {
+    item.classList.toggle('active', idx === dropdownActiveIndex);
+    if (idx === dropdownActiveIndex) item.scrollIntoView({ block: 'nearest' });
+  });
+}
+document.addEventListener('click', () => { dropdownActiveIndex = -1; });
+
+// ========== 单选模糊查询（批量调价渠道） ==========
+function filterSingleSelect(input, listId) {
+  const query = input.value.trim();
+  const list = document.getElementById(listId);
+  const channels = Object.keys(appData.channels);
+  const filtered = query ? channels.filter(ch => ch.toLowerCase().includes(query.toLowerCase())) : channels;
+  renderSingleDropdown(list, filtered, query, (val) => selectSingleChannel(val));
+}
+function showSingleSelectList(listId) {
+  const input = document.getElementById(listId.replace('-list', ''));
+  filterSingleSelect(input, listId);
+}
+function selectSingleChannel(val) {
+  document.getElementById('b-channel').value = val;
+  document.getElementById('b-channel-clear').classList.add('show');
+  closeAllDropdowns();
+  loadBatchData();
+}
+function clearSingleSelect(id) {
+  document.getElementById(id).value = '';
+  document.getElementById(id + '-clear').classList.remove('show');
+  if (id === 'b-channel') {
+    document.getElementById('b-adjust-card').style.display = 'none';
+    document.getElementById('b-result-card').style.display = 'none';
+    document.getElementById('b-stats').style.display = 'none';
+    currentBatchData = []; originalBatchData = []; currentChannel = '';
+  }
+}
+function renderSingleDropdown(listEl, items, query, onSelect) {
+  listEl.innerHTML = '';
+  if (items.length === 0) {
+    listEl.innerHTML = '<div class="dropdown-empty">无匹配结果</div>';
+  } else {
+    items.forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = 'dropdown-item';
+      div.dataset.index = idx;
+      div.innerHTML = '<div style="width:16px"></div><div>' + highlightMatch(item, query) + '</div>';
+      div.onclick = () => onSelect(item);
+      listEl.appendChild(div);
+    });
+  }
+  listEl.classList.add('show');
+}
+function navigateSingleSelect(e, listId) {
+  const list = document.getElementById(listId);
+  if (!list.classList.contains('show')) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); showSingleSelectList(listId); }
+    return;
+  }
+  const items = list.querySelectorAll('.dropdown-item');
+  if (items.length === 0) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    dropdownActiveIndex = Math.min(dropdownActiveIndex + 1, items.length - 1);
+    updateActiveItem(items);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    dropdownActiveIndex = Math.max(dropdownActiveIndex - 1, 0);
+    updateActiveItem(items);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (dropdownActiveIndex >= 0 && items[dropdownActiveIndex]) {
+      items[dropdownActiveIndex].click();
+    }
+  } else if (e.key === 'Escape') {
+    closeAllDropdowns();
+  }
+}
+
+// ========== 快速查价 ==========
+function generateQuote() {
+  const channels = Array.from(selectedChannels);
+  const warehouses = Array.from(selectedWarehouses);
+  const domestics = Array.from(selectedDomestics);
+  const tax = document.querySelector('input[name="q-tax"]:checked').value;
+
+  if (channels.length === 0 || warehouses.length === 0 || domestics.length === 0) {
+    showToast('请填写必填项：渠道、仓库、出货地址');
+    return;
+  }
+
+  const isTaxIncluded = tax === 'included';
+  const unit = isTaxIncluded ? 'RMB/KG' : 'RMB/CBM';
+  const minQty = isTaxIncluded ? '50KG+' : '0.5CBM+';
+
+  let lines = [];
+
+  for (const channel of channels) {
+    const channelTransit = getTransitTime(channel);
+    const channelInfo = appData.channels[channel];
+    if (!channelInfo || !channelInfo.records) continue;
+
+    for (const wh of warehouses) {
+      // 找到该仓库的所有记录（可能对应多个下单渠道）
+      const recs = channelInfo.records.filter(r => r.wh === wh);
+      if (recs.length === 0) {
+        lines.push('自送货' + domestics[0] + '-' + wh);
+        lines.push(channel + '：该渠道无此仓库价格');
+        lines.push('');
+        continue;
+      }
+
+      for (const city of domestics) {
+        let hasPriceForCity = false;
+        for (const rec of recs) {
+          const price = getPriceForGroup(channel, rec, city, isTaxIncluded);
+          if (price !== null) {
+            hasPriceForCity = true;
+            // 使用下单渠道名称展示，如果没有则使用工作表名称
+            const displayName = rec.subChannel || channel;
+            // 优先使用record级别的时效，如果没有则使用渠道级固定时效
+            const transit = rec.transit || channelTransit;
+            lines.push('自送货' + city + '-' + wh);
+            lines.push(displayName + '：' + price + ' ' + unit + '（' + minQty + '），参考时效：' + transit + '左右签收');
+            lines.push('');
+          }
+        }
+        if (!hasPriceForCity) {
+          lines.push('自送货' + city + '-' + wh);
+          lines.push(channel + '：该城市暂无报价');
+          lines.push('');
+        }
+      }
+    }
+  }
+
+  if (lines.length === 0) {
+    showToast('未找到匹配的价格数据');
+    return;
+  }
+
+  const quote = lines.join('\n');
+  document.getElementById('q-result-text').textContent = quote;
+  document.getElementById('q-result').style.display = 'block';
+  showToast('报价已生成！');
+}
+
+// 根据国内仓分组和计税方式获取价格
+function getPriceForGroup(channelName, record, groupName, isTaxIncluded) {
+  const channelInfo = appData.channels[channelName];
+  if (!channelInfo) return null;
+
+  // 获取该分组包含的城市列表
+  const groupCities = DOMESTIC_GROUP_CITIES[groupName] || [groupName];
+  console.log('[DEBUG] getPriceForGroup:', {channelName, groupName, groupCities, regions: Object.keys(record.regions)});
+
+  // 在Excel区域名称中查找匹配的区域
+  let matchedRegion = null;
+  for (const regionName of Object.keys(record.regions)) {
+    if (regionName === 'default') continue;
+    // 检查该区域名称是否包含分组中的任意城市
+    for (const city of groupCities) {
+      if (regionName.includes(city)) {
+        matchedRegion = regionName;
+        console.log('[DEBUG] matched by city:', city, '->', matchedRegion);
+        break;
+      }
+    }
+    if (matchedRegion) break;
+  }
+
+  // 如果没直接匹配，尝试通过城市映射表查找
+  if (!matchedRegion) {
+    const cityMap = channelInfo.cityMap || {};
+    console.log('[DEBUG] fallback to cityMap, keys:', Object.keys(cityMap).filter(k => groupCities.includes(k)));
+    for (const city of groupCities) {
+      if (cityMap[city]) {
+        matchedRegion = cityMap[city];
+        console.log('[DEBUG] matched by cityMap:', city, '->', matchedRegion);
+        break;
+      }
+    }
+  }
+
+  let prices = null;
+  if (matchedRegion && record.regions[matchedRegion]) {
+    prices = record.regions[matchedRegion];
+    console.log('[DEBUG] using matchedRegion:', matchedRegion, 'prices:', prices);
+  } else if (record.regions['default'] && Object.keys(record.regions['default']).length > 0) {
+    prices = record.regions['default'];
+    console.log('[DEBUG] using default region, prices:', prices);
+  } else if (Object.keys(record.regions).length > 0) {
+    prices = record.regions[Object.keys(record.regions)[0]];
+    console.log('[DEBUG] using first region:', Object.keys(record.regions)[0], 'prices:', prices);
+  }
+
+  if (!prices || Object.keys(prices).length === 0) {
+    console.log('[DEBUG] no prices found');
+    return null;
+  }
+
+  if (isTaxIncluded) {
+    if (prices.kg50 !== undefined) {
+      console.log('[DEBUG] returning kg50:', prices.kg50);
+      return prices.kg50;
+    }
+    if (prices.kg1000 !== undefined) {
+      console.log('[DEBUG] returning kg1000:', prices.kg1000);
+      return prices.kg1000;
+    }
+    console.log('[DEBUG] no kg price found');
+    return null;
+  } else {
+    if (prices.cbm05 !== undefined) {
+      console.log('[DEBUG] returning cbm05:', prices.cbm05);
+      return prices.cbm05;
+    }
+    if (prices.cbm10 !== undefined) {
+      console.log('[DEBUG] returning cbm10:', prices.cbm10);
+      return prices.cbm10;
+    }
+    console.log('[DEBUG] no cbm price found');
+    return null;
+  }
+}
+
+function getTransitTime(channel) {
+  for (const [key, val] of Object.entries(TRANSIT_TIME)) {
+    if (channel.includes(key) || key.includes(channel)) return val;
+  }
+  if (channel.includes('美西')) return '开船后18-25天';
+  if (channel.includes('美中')) return '开船后25-30天';
+  if (channel.includes('美东')) return '开船后25-35天';
+  if (channel.includes('快递')) return '5-8天';
+  if (channel.includes('至尊')) return '开船后12-15天';
+  return '开船后20-30天';
+}
+
+function copyQuote() {
+  const text = document.getElementById('q-result-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板！')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('已复制到剪贴板！');
+  });
+}
+
+// ========== 批量调价 ==========
+function loadBatchData() {
+  const ch = document.getElementById('b-channel').value.trim();
+  currentChannel = ch;
+  const channelInfo = appData.channels[ch];
+  if (!ch || !channelInfo || !channelInfo.records) {
+    document.getElementById('b-adjust-card').style.display = 'none';
+    document.getElementById('b-result-card').style.display = 'none';
+    document.getElementById('b-stats').style.display = 'none';
+    return;
+  }
+  currentBatchData = JSON.parse(JSON.stringify(channelInfo.records));
+  originalBatchData = JSON.parse(JSON.stringify(channelInfo.records));
+  const whCount = currentBatchData.length;
+  let cbmSum = 0, kgSum = 0, cbmCnt = 0, kgCnt = 0;
+  currentBatchData.forEach(r => {
+    const prices = r.regions['default'] || r.regions[Object.keys(r.regions)[0]] || {};
+    if (prices.cbm05) { cbmSum += prices.cbm05; cbmCnt++; }
+    if (prices.kg50) { kgSum += prices.kg50; kgCnt++; }
+  });
+  document.getElementById('b-stat-wh').textContent = whCount;
+  document.getElementById('b-stat-cbm').textContent = cbmCnt ? (cbmSum/cbmCnt).toFixed(1) : '-';
+  document.getElementById('b-stat-kg').textContent = kgCnt ? (kgSum/kgCnt).toFixed(2) : '-';
+  document.getElementById('b-stats').style.display = 'grid';
+  renderBatchTable();
+  document.getElementById('b-adjust-card').style.display = 'block';
+  document.getElementById('b-result-card').style.display = 'block';
+  showToast('已加载 ' + whCount + ' 个仓库价格');
+}
+
+function renderBatchTable() {
+  const tbody = document.querySelector('#b-table tbody');
+  tbody.innerHTML = '';
+  let modifiedCount = 0;
+  currentBatchData.forEach((r, idx) => {
+    const orig = originalBatchData[idx];
+    // 使用第一个可用区域的价格显示
+    const regionKeys = Object.keys(r.regions);
+    const origRegionKeys = Object.keys(orig.regions);
+    const prices = regionKeys.length > 0 ? r.regions[regionKeys[0]] : {};
+    const origPrices = origRegionKeys.length > 0 ? orig.regions[origRegionKeys[0]] : {};
+    const keys = ['cbm05','kg50','cbm10','kg1000'];
+    // 显示下单渠道（如果有）
+    const subCh = r.subChannel ? '<br><small style="color:#888">' + r.subChannel + '</small>' : '';
+    let html = '<tr><td><b>' + r.wh + '</b>' + subCh + '</td>';
+    keys.forEach(key => {
+      const val = prices[key];
+      const origVal = origPrices[key];
+      const modified = val !== origVal && origVal !== undefined && origVal !== null;
+      if (modified) modifiedCount++;
+      const display = val !== undefined && val !== null ? val : '-';
+      html += '<td class="price-cell ' + (modified ? 'modified' : '') + '">' + display + '</td>';
+    });
+    html += '</tr>';
+    tbody.innerHTML += html;
+  });
+  document.getElementById('b-result-count').textContent = modifiedCount > 0 ? '（' + modifiedCount + ' 处已调整）' : '';
+}
+
+function applyBatch() {
+  const type = document.getElementById('b-type').value;
+  const value = parseFloat(document.getElementById('b-value').value);
+  const scope = document.getElementById('b-scope').value;
+  if (isNaN(value)) { showToast('请输入有效的调整数值'); return; }
+  let keys = [];
+  if (scope === 'all') keys = ['cbm05','kg50','cbm10','kg1000'];
+  else if (scope === 'cbm05') keys = ['cbm05'];
+  else if (scope === 'kg50') keys = ['kg50'];
+  else if (scope === 'cbm10') keys = ['cbm10'];
+  else if (scope === 'kg1000') keys = ['kg1000'];
+  else if (scope === 'cbm') keys = ['cbm05','cbm10'];
+  else if (scope === 'kg') keys = ['kg50','kg1000'];
+  else if (scope === 'small') keys = ['cbm05','kg50'];
+  else if (scope === 'large') keys = ['cbm10','kg1000'];
+
+  currentBatchData = JSON.parse(JSON.stringify(originalBatchData));
+  currentBatchData.forEach(row => {
+    for (const regionName of Object.keys(row.regions)) {
+      keys.forEach(key => {
+        if (row.regions[regionName][key] !== undefined && row.regions[regionName][key] !== null) {
+          let newVal = row.regions[regionName][key];
+          if (type === 'add') newVal += value;
+          else if (type === 'subtract') newVal -= value;
+          else if (type === 'percent_add') newVal *= (1 + value/100);
+          else if (type === 'percent_sub') newVal *= (1 - value/100);
+          row.regions[regionName][key] = parseFloat(newVal.toFixed(2));
+          if (row.regions[regionName][key] < 0) row.regions[regionName][key] = 0;
+        }
+      });
+    }
+  });
+  renderBatchTable();
+  showToast('调整已应用');
+}
+
+function resetBatch() {
+  if (!originalBatchData.length) return;
+  currentBatchData = JSON.parse(JSON.stringify(originalBatchData));
+  document.getElementById('b-value').value = '';
+  renderBatchTable();
+  showToast('已重置为原始价格');
+}
+
+function exportBatch() {
+  if (!currentBatchData.length) { showToast('没有数据可导出'); return; }
+  let csv = '渠道,下单渠道,仓库,0.5CBM(未包税),50KG(包税),10CBM(未包税),1000KG(包税)\n';
+  currentBatchData.forEach(r => {
+    const regionKeys = Object.keys(r.regions);
+    const prices = regionKeys.length > 0 ? r.regions[regionKeys[0]] : {};
+    csv += currentChannel + ',' + (r.subChannel||'') + ',' + r.wh + ',' + (prices.cbm05||'') + ',' + (prices.kg50||'') + ',' + (prices.cbm10||'') + ',' + (prices.kg1000||'') + '\n';
+  });
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = '联宇报价_' + currentChannel + '_' + new Date().toISOString().slice(0,10) + '.csv';
+  link.click();
+  showToast('CSV已导出！');
+}
+
+function copyBatch() {
+  if (!currentBatchData.length) return;
+  let text = '渠道\t下单渠道\t仓库\t0.5CBM\t50KG\t10CBM\t1000KG\n';
+  currentBatchData.forEach(r => {
+    const regionKeys = Object.keys(r.regions);
+    const prices = regionKeys.length > 0 ? r.regions[regionKeys[0]] : {};
+    text += currentChannel + '\t' + (r.subChannel||'') + '\t' + r.wh + '\t' + (prices.cbm05||'') + '\t' + (prices.kg50||'') + '\t' + (prices.cbm10||'') + '\t' + (prices.kg1000||'') + '\n';
+  });
+  navigator.clipboard.writeText(text).then(() => showToast('已复制，可直接粘贴到Excel'));
+}
+
+// ========== 工具函数 ==========
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// 初始化
+init();
+</script>
+</body>
+</html>
